@@ -162,27 +162,8 @@ class _WordGameScreenState extends State<WordGameScreen> {
     Sfx.play('win');
     _level++;
     _save();
-    final extra = _bonusFound.isEmpty
-        ? ''
-        : '\nكلمات إضافية: ${_bonusFound.length}';
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: const Text('أحسنت! 🎉', textAlign: TextAlign.center),
-        content: Text(
-          'أكملت المستوى وربحت 10 عملات$extra',
-          textAlign: TextAlign.center,
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('المستوى التالي'),
-          ),
-        ],
-      ),
-    );
+    _say('أحسنت! +10 عملات 🎉');
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
     setState(_startLevel);
   }
@@ -238,7 +219,7 @@ class _WordGameScreenState extends State<WordGameScreen> {
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           Text(
-            'المستوى ${_level + 1}',
+            'لعبة الحروف',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const Spacer(),

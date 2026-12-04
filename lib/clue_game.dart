@@ -229,24 +229,13 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
     Sfx.play('win');
     _stage++;
     Store.setInt(_key, _stage);
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: const Text('أحسنت! 🎉', textAlign: TextAlign.center),
-        content: const Text(
-          'أنهيت المرحلة وربحت 15 عملة',
-          textAlign: TextAlign.center,
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('المرحلة التالية'),
-          ),
-        ],
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('أحسنت! +15 عملة 🎉', textAlign: TextAlign.center),
+        duration: Duration(milliseconds: 1400),
       ),
     );
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
     setState(_start);
   }
@@ -287,7 +276,7 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           Text(
-            '${widget.cat.title} • ${_stage + 1}',
+            widget.cat.title,
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const Spacer(),

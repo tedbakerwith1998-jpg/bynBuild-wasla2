@@ -23,7 +23,7 @@ class WaslaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'وصلة',
+      title: 'ملتقى',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -175,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'وصلة',
+                  'ملتقى',
                   style: TextStyle(
                     fontSize: 52,
                     fontWeight: FontWeight.bold,
@@ -190,15 +190,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 const Spacer(),
                 _menuButton(
                   icon: Icons.blur_circular,
-                  title: 'وصلة الحروف',
-                  sub: 'المستوى ${Store.getInt('level', 0) + 1}',
+                  title: 'لعبة الحروف',
+                  sub: 'تابع اللعب',
                   color: const Color(0xFF14B8A6),
                   onTap: () => _open(const WordGameScreen()),
                 ),
                 const SizedBox(height: 14),
                 _menuButton(
                   icon: Icons.quiz,
-                  title: 'وصلة الأسئلة',
+                  title: 'لعبة الأسئلة',
                   sub: '${kCats.length} أقسام: كرة قدم، ديني، أفلام، صور، أعلام...',
                   color: const Color(0xFF8B5CF6),
                   onTap: () => _open(const CategoriesScreen()),
@@ -276,8 +276,6 @@ class CategoriesScreen extends StatefulWidget {
 }
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
-  String _key(ClueCat c) => c.id == 'general' ? 'stage' : 'stage_${c.id}';
-
   Future<void> _open(ClueCat c) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => ClueGameScreen(cat: c)),
@@ -340,13 +338,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                 style: const TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                'المرحلة ${Store.getInt(_key(c), 0) + 1}',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.white70,
                                 ),
                               ),
                             ],
