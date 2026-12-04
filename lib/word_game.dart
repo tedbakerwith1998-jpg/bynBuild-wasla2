@@ -10,7 +10,15 @@ import 'store.dart';
 import 'words.dart';
 
 class WordGameScreen extends StatefulWidget {
-  const WordGameScreen({super.key});
+  final int levelNumber;
+  final int index;
+  final VoidCallback onComplete;
+  const WordGameScreen({
+    super.key,
+    required this.levelNumber,
+    required this.index,
+    required this.onComplete,
+  });
 
   @override
   State<WordGameScreen> createState() => _WordGameScreenState();
@@ -20,7 +28,7 @@ class _WordGameScreenState extends State<WordGameScreen> {
   static const int hintCost = 10;
 
   bool _won = false;
-  int _level = Store.getInt('level', 0);
+  late final int _level = widget.index;
   int _bonusTotal = Store.getInt('bonus', 0);
   late Puzzle _puzzle;
   List<String> _wheel = [];
@@ -59,7 +67,6 @@ class _WordGameScreenState extends State<WordGameScreen> {
   }
 
   void _save() {
-    Store.setInt('level', _level);
     Store.setInt('bonus', _bonusTotal);
   }
 
@@ -160,12 +167,30 @@ class _WordGameScreenState extends State<WordGameScreen> {
     if (!mounted) return;
     Store.addCoins(10);
     Sfx.play('win');
-    _level++;
     _save();
-    _say('أحسنت! +10 عملات 🎉');
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    final extra = _bonusFound.isEmpty
+        ? ''
+        : '\nكلمات إضافية: ${_bonusFound.length}';
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('أحسنت! 🎉', textAlign: TextAlign.center),
+        content: Text(
+          'أكملت المرحلة وربحت 10 عملات$extra',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('المرحلة التالية'),
+          ),
+        ],
+      ),
+    );
     if (!mounted) return;
-    setState(_startLevel);
+    widget.onComplete();
   }
 
   @override
@@ -219,7 +244,7 @@ class _WordGameScreenState extends State<WordGameScreen> {
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           Text(
-            'لعبة الحروف',
+            'المرحلة ${widget.levelNumber}',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const Spacer(),

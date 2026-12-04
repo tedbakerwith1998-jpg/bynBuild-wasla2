@@ -23,7 +23,7 @@ class WaslaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'ملتقى',
+      title: 'ملك الكلمات',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -175,33 +175,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'ملتقى',
+                  'ملك الكلمات',
                   style: TextStyle(
-                    fontSize: 52,
+                    fontSize: 46,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFFFBBF24),
                   ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'لعبة كلمات متقاطعة',
+                  'حروف • أسئلة • صور • ألغاز',
                   style: TextStyle(fontSize: 18, color: Colors.white70),
                 ),
                 const Spacer(),
                 _menuButton(
-                  icon: Icons.blur_circular,
-                  title: 'لعبة الحروف',
-                  sub: 'تابع اللعب',
+                  icon: Icons.play_arrow_rounded,
+                  title: 'العب',
+                  sub: 'المرحلة ${Store.getInt('progress', 0) + 1}',
                   color: const Color(0xFF14B8A6),
-                  onTap: () => _open(const WordGameScreen()),
-                ),
-                const SizedBox(height: 14),
-                _menuButton(
-                  icon: Icons.quiz,
-                  title: 'لعبة الأسئلة',
-                  sub: '${kCats.length} أقسام: كرة قدم، ديني، أفلام، صور، أعلام...',
-                  color: const Color(0xFF8B5CF6),
-                  onTap: () => _open(const CategoriesScreen()),
+                  onTap: () => _open(const PlayScreen()),
                 ),
                 const SizedBox(height: 14),
                 _menuButton(
@@ -268,89 +260,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 }
 
-class CategoriesScreen extends StatefulWidget {
-  const CategoriesScreen({super.key});
+class PlayScreen extends StatefulWidget {
+  const PlayScreen({super.key});
 
   @override
-  State<CategoriesScreen> createState() => _CategoriesScreenState();
+  State<PlayScreen> createState() => _PlayScreenState();
 }
 
-class _CategoriesScreenState extends State<CategoriesScreen> {
-  Future<void> _open(ClueCat c) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ClueGameScreen(cat: c)),
-    );
-    if (mounted) setState(() {});
+class _PlayScreenState extends State<PlayScreen> {
+  int _level = Store.getInt('progress', 0);
+
+  void _next() {
+    setState(() => _level++);
+    Store.setInt('progress', _level);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF1B1030), Color(0xFF2D1B4E), Color(0xFF3B2A6B)],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
-                    const Text(
-                      'اختر القسم',
-                      style:
-                          TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: GridView.count(
-                  crossAxisCount: 2,
-                  padding: const EdgeInsets.all(16),
-                  mainAxisSpacing: 14,
-                  crossAxisSpacing: 14,
-                  childAspectRatio: 1.05,
-                  children: [
-                    for (final c in kCats)
-                      Material(
-                        color: const Color(0x26FFFFFF),
-                        borderRadius: BorderRadius.circular(20),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () => _open(c),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(c.emoji, style: const TextStyle(fontSize: 46)),
-                              const SizedBox(height: 8),
-                              Text(
-                                c.title,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final half = _level ~/ 2;
+    if (_level % 2 == 0) {
+      return WordGameScreen(
+        key: ValueKey('w$_level'),
+        levelNumber: _level + 1,
+        index: half,
+        onComplete: _next,
+      );
+    }
+    return ClueGameScreen(
+      key: ValueKey('c$_level'),
+      cat: kCats[half % kCats.length],
+      levelNumber: _level + 1,
+      index: half ~/ kCats.length,
+      onComplete: _next,
     );
   }
 }

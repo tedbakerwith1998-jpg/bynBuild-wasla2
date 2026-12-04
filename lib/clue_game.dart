@@ -17,7 +17,16 @@ const List<String> _kbRows = [
 
 class ClueGameScreen extends StatefulWidget {
   final ClueCat cat;
-  const ClueGameScreen({super.key, required this.cat});
+  final int levelNumber;
+  final int index;
+  final VoidCallback onComplete;
+  const ClueGameScreen({
+    super.key,
+    required this.cat,
+    required this.levelNumber,
+    required this.index,
+    required this.onComplete,
+  });
 
   @override
   State<ClueGameScreen> createState() => _ClueGameScreenState();
@@ -26,8 +35,7 @@ class ClueGameScreen extends StatefulWidget {
 class _ClueGameScreenState extends State<ClueGameScreen> {
   static const int hintCost = 10;
 
-  late int _stage;
-  String get _key => widget.cat.id == 'general' ? 'stage' : 'stage_${widget.cat.id}';
+  late final int _stage = widget.index;
   late ClueStage _st;
   final Map<int, String> _typed = {};
   final Set<int> _hinted = {};
@@ -40,7 +48,6 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
   @override
   void initState() {
     super.initState();
-    _stage = Store.getInt(_key, 0);
     _start();
   }
 
@@ -227,17 +234,26 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
     if (!mounted) return;
     Store.addCoins(15);
     Sfx.play('win');
-    _stage++;
-    Store.setInt(_key, _stage);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('أحسنت! +15 عملة 🎉', textAlign: TextAlign.center),
-        duration: Duration(milliseconds: 1400),
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('أحسنت! 🎉', textAlign: TextAlign.center),
+        content: const Text(
+          'أنهيت المرحلة وربحت 15 عملة',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('المرحلة التالية'),
+          ),
+        ],
       ),
     );
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
-    setState(_start);
+    widget.onComplete();
   }
 
   @override
@@ -276,7 +292,7 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           Text(
-            widget.cat.title,
+            'المرحلة ${widget.levelNumber} • ${widget.cat.title}',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const Spacer(),
