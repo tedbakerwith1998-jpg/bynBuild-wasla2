@@ -4,7 +4,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'clues.dart';
 import 'generator.dart';
+import 'sfx.dart';
 import 'store.dart';
 
 const List<String> _kbRows = [
@@ -14,7 +16,8 @@ const List<String> _kbRows = [
 ];
 
 class ClueGameScreen extends StatefulWidget {
-  const ClueGameScreen({super.key});
+  final ClueCat cat;
+  const ClueGameScreen({super.key, required this.cat});
 
   @override
   State<ClueGameScreen> createState() => _ClueGameScreenState();
@@ -23,7 +26,8 @@ class ClueGameScreen extends StatefulWidget {
 class _ClueGameScreenState extends State<ClueGameScreen> {
   static const int hintCost = 10;
 
-  int _stage = Store.getInt('stage', 0);
+  late int _stage;
+  String get _key => widget.cat.id == 'general' ? 'stage' : 'stage_${widget.cat.id}';
   late ClueStage _st;
   final Map<int, String> _typed = {};
   final Set<int> _hinted = {};
@@ -36,6 +40,7 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
   @override
   void initState() {
     super.initState();
+    _stage = Store.getInt(_key, 0);
     _start();
   }
 
@@ -46,7 +51,7 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
   }
 
   void _start() {
-    _st = buildClueStage(_stage, 5 + min(_stage ~/ 5, 2));
+    _st = buildClueStage(widget.cat.data, _stage, 5 + min(_stage ~/ 5, 2));
     _typed.clear();
     _hinted.clear();
     _solved.clear();
@@ -104,6 +109,7 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
       }
     }
     if (target == null) return;
+    Sfx.play('key');
     setState(() => _typed[target!] = ch);
     _checkWord(_sel);
   }
@@ -134,6 +140,7 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
         .join();
     if (guess == p.word) {
       HapticFeedback.mediumImpact();
+      Sfx.play('correct');
       setState(() {
         _solved.add(p.word);
         for (final c in cells) {
@@ -144,6 +151,7 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
       _afterSolve();
     } else {
       HapticFeedback.heavyImpact();
+      Sfx.play('wrong');
       setState(() {
         for (final c in cells) {
           if (!locked.contains(c)) _typed.remove(c);
@@ -200,6 +208,7 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
     }
     if (target == null) return;
     Store.addCoins(-hintCost);
+    Sfx.play('hint');
     setState(() {
       _hinted.add(target!);
       _typed.remove(target);
@@ -217,8 +226,9 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
   Future<void> _showWin() async {
     if (!mounted) return;
     Store.addCoins(15);
+    Sfx.play('win');
     _stage++;
-    Store.setInt('stage', _stage);
+    Store.setInt(_key, _stage);
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -277,7 +287,7 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           Text(
-            'المرحلة ${_stage + 1}',
+            '${widget.cat.title} • ${_stage + 1}',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const Spacer(),
@@ -367,6 +377,8 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
   Widget _clueBar() {
     final p = _cur;
     final clue = _st.clues[p.word] ?? '';
+    final isPic = clue.startsWith('@');
+    final prompt = widget.cat.id == 'flags' ? 'علم أي دولة؟' : 'ما هذا؟';
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
@@ -384,8 +396,13 @@ class _ClueGameScreenState extends State<ClueGameScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (isPic)
+                  Text(
+                    clue.substring(1),
+                    style: const TextStyle(fontSize: 46, height: 1.15),
+                  ),
                 Text(
-                  _msg ?? clue,
+                  _msg ?? (isPic ? prompt : clue),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 17,

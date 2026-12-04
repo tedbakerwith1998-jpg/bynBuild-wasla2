@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'generator.dart';
+import 'sfx.dart';
 import 'store.dart';
 import 'words.dart';
 
@@ -100,6 +101,7 @@ class _WordGameScreenState extends State<WordGameScreen> {
         return;
       }
       HapticFeedback.mediumImpact();
+      Sfx.play('correct');
       setState(() => _found.add(w));
       _afterProgress();
     } else if (_puzzle.bonus.contains(w)) {
@@ -112,10 +114,12 @@ class _WordGameScreenState extends State<WordGameScreen> {
         _bonusTotal++;
       });
       Store.addCoins(2);
+      Sfx.play('bonus');
       _save();
       _say('كلمة إضافية +2');
     } else {
       HapticFeedback.heavyImpact();
+      Sfx.play('wrong');
       _say('كلمة غير موجودة');
     }
   }
@@ -136,6 +140,7 @@ class _WordGameScreenState extends State<WordGameScreen> {
     }
     if (options.isEmpty) return;
     Store.addCoins(-hintCost);
+    Sfx.play('hint');
     setState(() {
       _hinted.add(options[Random().nextInt(options.length)]);
     });
@@ -144,6 +149,7 @@ class _WordGameScreenState extends State<WordGameScreen> {
   }
 
   void _shuffle() {
+    Sfx.play('shuffle');
     setState(() {
       _wheel = List.of(_wheel)..shuffle();
       _preview = '';
@@ -153,6 +159,7 @@ class _WordGameScreenState extends State<WordGameScreen> {
   Future<void> _showWin() async {
     if (!mounted) return;
     Store.addCoins(10);
+    Sfx.play('win');
     _level++;
     _save();
     final extra = _bonusFound.isEmpty
@@ -391,6 +398,7 @@ class _LetterWheelState extends State<LetterWheel> {
         if (!_sel.contains(i)) {
           _sel.add(i);
           HapticFeedback.selectionClick();
+          Sfx.play('tap${min(_sel.length - 1, 5)}');
         } else if (_sel.length >= 2 && _sel[_sel.length - 2] == i) {
           _sel.removeLast();
         }

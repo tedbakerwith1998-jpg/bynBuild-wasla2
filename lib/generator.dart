@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'clues.dart';
 import 'words.dart';
 
 int cellKey(int r, int c) => r * 10 + c;
@@ -45,9 +44,13 @@ List<String> wordsFor(String letters) {
   return kDict.where((w) => _fits(w, have)).toList();
 }
 
-const int _maxDim = 7;
 
-List<PlacedWord> _attempt(List<String> order, int maxWords, Random rnd) {
+List<PlacedWord> _attempt(
+  List<String> order,
+  int maxWords,
+  Random rnd,
+  int maxDim,
+) {
   final cells = <int, String>{};
   final dirs = <int, int>{};
   final placed = <PlacedWord>[];
@@ -59,8 +62,8 @@ List<PlacedWord> _attempt(List<String> order, int maxWords, Random rnd) {
     final dr = h ? 0 : 1, dc = h ? 1 : 0;
     final bit = h ? 1 : 2;
     final endR = r + dr * (w.length - 1), endC = c + dc * (w.length - 1);
-    if (max(maxR, endR) - min(minR, r) + 1 > _maxDim) return false;
-    if (max(maxC, endC) - min(minC, c) + 1 > _maxDim) return false;
+    if (max(maxR, endR) - min(minR, r) + 1 > maxDim) return false;
+    if (max(maxC, endC) - min(minC, c) + 1 > maxDim) return false;
     if (!empty(r - dr, c - dc) || !empty(r + dr * w.length, c + dc * w.length)) {
       return false;
     }
@@ -166,7 +169,7 @@ Puzzle buildPuzzle(String letters, int seed, int maxWords) {
   for (var t = 0; t < 80; t++) {
     final first = longest[rnd.nextInt(longest.length)];
     final rest = all.where((w) => w != first).toList()..shuffle(rnd);
-    final placed = _attempt([first, ...rest], maxWords, rnd);
+    final placed = _attempt([first, ...rest], maxWords, rnd, 7);
     final s = _score(placed);
     if (s > bestScore) {
       bestScore = s;
@@ -195,8 +198,8 @@ class ClueStage {
 
 const int _chunk = 10;
 
-ClueStage buildClueStage(int index, int maxWords) {
-  final total = kClueData.length;
+ClueStage buildClueStage(List<List<String>> data, int index, int maxWords) {
+  final total = data.length;
   final chunks = (total + _chunk - 1) ~/ _chunk;
   final round = index ~/ chunks;
   final ci = index % chunks;
@@ -210,8 +213,8 @@ ClueStage buildClueStage(int index, int maxWords) {
   List<PlacedWord> best = [];
   var bestScore = -1 << 30;
   for (var t = 0; t < 150; t++) {
-    final order = [for (final i in cand) kClueData[i][0]]..shuffle(rnd);
-    final placed = _attempt(order, maxWords, rnd);
+    final order = [for (final i in cand) data[i][0]]..shuffle(rnd);
+    final placed = _attempt(order, maxWords, rnd, 8);
     final s = _score(placed);
     if (s > bestScore) {
       bestScore = s;
@@ -219,8 +222,6 @@ ClueStage buildClueStage(int index, int maxWords) {
     }
   }
   final l = _finish(best);
-  final clues = <String, String>{
-    for (final i in cand) kClueData[i][0]: kClueData[i][1],
-  };
+  final clues = <String, String>{for (final i in cand) data[i][0]: data[i][1]};
   return ClueStage(l.placed, clues, l.rows, l.cols, l.letterAt);
 }

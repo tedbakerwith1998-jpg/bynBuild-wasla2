@@ -24,9 +24,12 @@ jobs:
       - name: Generate Android platform files
         run: |
           cp -r lib /tmp/lib_src
+          cp -r assets /tmp/assets_src
           cp pubspec.yaml /tmp/pubspec_src.yaml
           flutter create --platforms=android --project-name wasla_game --org com.wasla.game .
           rm -rf lib && cp -r /tmp/lib_src lib
+          rm -rf assets && cp -r /tmp/assets_src assets
+          cp -r icon_res/* android/app/src/main/res/
           cp /tmp/pubspec_src.yaml pubspec.yaml
           rm -rf test
           sed -i 's/android:label="[^"]*"/android:label="وصلة"/' android/app/src/main/AndroidManifest.xml

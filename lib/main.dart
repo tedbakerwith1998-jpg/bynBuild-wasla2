@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'clue_game.dart';
+import 'clues.dart';
+import 'sfx.dart';
 import 'store.dart';
 import 'word_game.dart';
 
@@ -11,6 +13,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await Store.init();
+  Sfx.init();
   runApp(const WaslaApp());
 }
 
@@ -44,7 +47,62 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    Sfx.startMusic();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      Sfx.resumeMusic();
+    } else if (state == AppLifecycleState.paused) {
+      Sfx.pauseMusic();
+    }
+  }
+
+  void _settings() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: const Text('الإعدادات', textAlign: TextAlign.center),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SwitchListTile(
+                title: const Text('المؤثرات الصوتية'),
+                value: Sfx.sound,
+                onChanged: (v) => setS(() => Sfx.setSound(v)),
+              ),
+              SwitchListTile(
+                title: const Text('الموسيقى'),
+                value: Sfx.music,
+                onChanged: (v) => setS(() => Sfx.setMusic(v)),
+              ),
+            ],
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('تم'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   bool get _canSpin => Store.getString('wheelDay') != Store.today();
 
   Future<void> _open(Widget screen) async {
@@ -79,9 +137,14 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Container(
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.settings),
+                      onPressed: _settings,
+                    ),
+                    const Spacer(),
+                    Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     decoration: BoxDecoration(
@@ -101,13 +164,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                     ),
-                  ),
+                    ),
+                  ],
                 ),
                 const Spacer(),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: Image.asset('assets/images/logo.png',
+                      width: 110, height: 110),
+                ),
+                const SizedBox(height: 10),
                 const Text(
                   'وصلة',
                   style: TextStyle(
-                    fontSize: 64,
+                    fontSize: 52,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFFFBBF24),
                   ),
@@ -129,9 +199,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 _menuButton(
                   icon: Icons.quiz,
                   title: 'وصلة الأسئلة',
-                  sub: 'المرحلة ${Store.getInt('stage', 0) + 1}',
+                  sub: '${kCats.length} أقسام: كرة قدم، ديني، أفلام، صور، أعلام...',
                   color: const Color(0xFF8B5CF6),
-                  onTap: () => _open(const ClueGameScreen()),
+                  onTap: () => _open(const CategoriesScreen()),
                 ),
                 const SizedBox(height: 14),
                 _menuButton(
@@ -198,6 +268,102 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class CategoriesScreen extends StatefulWidget {
+  const CategoriesScreen({super.key});
+
+  @override
+  State<CategoriesScreen> createState() => _CategoriesScreenState();
+}
+
+class _CategoriesScreenState extends State<CategoriesScreen> {
+  String _key(ClueCat c) => c.id == 'general' ? 'stage' : 'stage_${c.id}';
+
+  Future<void> _open(ClueCat c) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ClueGameScreen(cat: c)),
+    );
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF1B1030), Color(0xFF2D1B4E), Color(0xFF3B2A6B)],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                    const Text(
+                      'اختر القسم',
+                      style:
+                          TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: GridView.count(
+                  crossAxisCount: 2,
+                  padding: const EdgeInsets.all(16),
+                  mainAxisSpacing: 14,
+                  crossAxisSpacing: 14,
+                  childAspectRatio: 1.05,
+                  children: [
+                    for (final c in kCats)
+                      Material(
+                        color: const Color(0x26FFFFFF),
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => _open(c),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(c.emoji, style: const TextStyle(fontSize: 46)),
+                              const SizedBox(height: 8),
+                              Text(
+                                c.title,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                'المرحلة ${Store.getInt(_key(c), 0) + 1}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 const List<int> _prizes = [5, 10, 15, 20, 30, 50];
 const List<int> _weights = [30, 25, 20, 15, 7, 3];
 
@@ -224,6 +390,7 @@ class _LuckyWheelDialogState extends State<LuckyWheelDialog>
     _c.addStatusListener((s) {
       if (s == AnimationStatus.completed && _prize != null) {
         Store.addCoins(_prize!);
+        Sfx.play('win');
         HapticFeedback.heavyImpact();
         if (mounted) setState(() => _spinning = false);
       }
